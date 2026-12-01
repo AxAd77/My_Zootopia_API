@@ -1,4 +1,11 @@
+"""Generates an HTML website with animal information."""
+
 import data_fetcher
+
+# Constants
+TEMPLATE_FILE = "animals_template.html"
+OUTPUT_FILE = "animals.html"
+HTML_PLACEHOLDER = "__REPLACE_ANIMALS_INFO__"
 
 
 def serialize_animal(animal_obj):
@@ -112,7 +119,6 @@ def serialize_animal(animal_obj):
 def main():
     """Run the animal search and generate the HTML website."""
     animal_name = input("Enter a name of an animal: ").strip()
-
     animals_data = data_fetcher.fetch_data(animal_name)
 
     if not animals_data:
@@ -131,14 +137,12 @@ def main():
             for animal in animals_data
         )
 
-    with open("animals_template.html", "r", encoding="utf-8") as handle:
+    with open(TEMPLATE_FILE, "r", encoding="utf-8") as handle:
         html_template = handle.read()
 
-    html_content = html_template.replace(
-        "__REPLACE_ANIMALS_INFO__", output
-    )
+    html_content = html_template.replace(HTML_PLACEHOLDER, output)
 
-    with open("animals.html", "w", encoding="utf-8") as handle:
+    with open(OUTPUT_FILE, "w", encoding="utf-8") as handle:
         handle.write(html_content)
 
     print("Website was successfully generated to the file animals.html.")
