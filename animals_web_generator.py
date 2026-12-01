@@ -1,36 +1,4 @@
-import os
-import requests
-from dotenv import load_dotenv
-
-
-def get_animals_from_api(animal_name):
-    """Fetch animal data from the API Ninjas Animals API."""
-    load_dotenv()
-
-    api_key = os.getenv("API_KEY")
-
-    if not api_key:
-        raise ValueError("API key not found in .env file.")
-
-    url = "https://api.api-ninjas.com/v1/animals"
-
-    headers = {
-        "X-Api-Key": api_key
-    }
-
-    params = {
-        "name": animal_name
-    }
-
-    response = requests.get(
-        url,
-        headers=headers,
-        params=params
-    )
-
-    response.raise_for_status()
-
-    return response.json()
+import data_fetcher
 
 
 def serialize_animal(animal_obj):
@@ -145,7 +113,7 @@ def main():
     """Run the animal search and generate the HTML website."""
     animal_name = input("Enter a name of an animal: ").strip()
 
-    animals_data = get_animals_from_api(animal_name)
+    animals_data = data_fetcher.fetch_data(animal_name)
 
     if not animals_data:
         print(f"No animals found for: {animal_name}")
