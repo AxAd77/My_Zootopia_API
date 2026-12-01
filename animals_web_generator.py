@@ -1,41 +1,36 @@
-import json
+import os
+import requests
+from dotenv import load_dotenv
 
 
-def load_data(file_path):
-    """Loads a JSON file."""
-    with open(file_path, "r", encoding="utf-8") as handle:
-        return json.load(handle)
+def get_animals_from_api(animal_name):
+    """Fetch animal data from the API Ninjas Animals API."""
+    load_dotenv()
 
+    api_key = os.getenv("API_KEY")
 
-def get_skin_types(animals_data):
-    """Returns a list of all available skin types."""
-    skin_types = []
-    skin_types_set = set()
+    if not api_key:
+        raise ValueError("API key not found in .env file.")
 
-    for animal in animals_data:
-        characteristics = animal.get("characteristics", {})
+    url = "https://api.api-ninjas.com/v1/animals"
 
-        if "skin_type" in characteristics:
-            skin_type = characteristics["skin_type"]
+    headers = {
+        "X-Api-Key": api_key
+    }
 
-            if skin_type not in skin_types_set:
-                skin_types_set.add(skin_type)
-                skin_types.append(skin_type)
+    params = {
+        "name": animal_name
+    }
 
-    return sorted(skin_types)
+    response = requests.get(
+        url,
+        headers=headers,
+        params=params
+    )
 
+    response.raise_for_status()
 
-def filter_animals_by_skin_type(animals_data, selected_skin_type):
-    """Returns animals matching the selected skin type."""
-    filtered_animals = []
-
-    for animal in animals_data:
-        characteristics = animal.get("characteristics", {})
-
-        if characteristics.get("skin_type") == selected_skin_type:
-            filtered_animals.append(animal)
-
-    return filtered_animals
+    return response.json()
 
 
 def serialize_animal(animal_obj):
@@ -147,51 +142,38 @@ def serialize_animal(animal_obj):
 
 
 def main():
-    """Run the animal filtering and HTML generation process."""
-    animals_data = load_data("animals_data.json")
-    skin_types = get_skin_types(animals_data)
+    """Run the animal search and generate the HTML website."""
+    animal_name = input("Enter a name of an animal: ").strip()
 
-    print("Available skin types:")
+    animals_data = get_animals_from_api(animal_name)
 
-    for skin_type in skin_types:
-        print(skin_type)
+    if not animals_data:
+        print(f"No animals found for: {animal_name}")
 
-    while True:
-        selected_skin_type = str(input("Please choose a skin type: ")).strip()
-
-        matching_skin_type = next(
-            (
-                skin_type
-                for skin_type in skin_types
-                if str(skin_type).lower() == selected_skin_type.lower()
-            ),
-            None
+        output = (
+            f'<li class="no-results-item">'
+            f'<h2 class="no-results">'
+            f'The animal „{animal_name}“ was not found.'
+            f'</h2>'
+            f'</li>'
+        )
+    else:
+        output = "".join(
+            serialize_animal(animal)
+            for animal in animals_data
         )
 
-        if matching_skin_type:
-            selected_skin_type = matching_skin_type
-            break
-
-        print("Invalid skin type. Please try again.")
-
-    with open("animals_template.html", "r") as handle:
+    with open("animals_template.html", "r", encoding="utf-8") as handle:
         html_template = handle.read()
-
-    filtered_animals = filter_animals_by_skin_type(
-        animals_data, selected_skin_type
-    )
-
-    output = "".join(
-        serialize_animal(animal)
-        for animal in filtered_animals
-    )
 
     html_content = html_template.replace(
         "__REPLACE_ANIMALS_INFO__", output
     )
 
-    with open("animals.html", "w") as handle:
+    with open("animals.html", "w", encoding="utf-8") as handle:
         handle.write(html_content)
+
+    print("Website was successfully generated to the file animals.html.")
 
 
 if __name__ == "__main__":
